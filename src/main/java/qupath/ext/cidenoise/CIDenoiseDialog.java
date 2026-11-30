@@ -177,8 +177,13 @@ final class CIDenoiseDialog {
     }
 
     java.util.Optional<Request> show() {
+        return show(qupath.getStage());
+    }
+
+    java.util.Optional<Request> show(javafx.stage.Window owner) {
         var dialog = CiUi.<Request>dialog();
-        dialog.initOwner(qupath.getStage());
+        dialog.initOwner(owner);
+        if (owner != qupath.getStage()) dialog.initModality(javafx.stage.Modality.NONE);
         dialog.setTitle(CIDenoiseExtension.NAME);
         dialog.setResizable(true);
         var pane = dialog.getDialogPane();

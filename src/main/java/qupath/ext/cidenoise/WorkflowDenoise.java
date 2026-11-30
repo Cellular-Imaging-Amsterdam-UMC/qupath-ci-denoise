@@ -31,10 +31,15 @@ public final class WorkflowDenoise {
     }
 
     public static JsonObject configure(QuPathGUI gui, ImageData<BufferedImage> image, JsonObject old) {
+        return configure(gui, gui.getStage(), image, old);
+    }
+
+    public static JsonObject configure(QuPathGUI gui, javafx.stage.Window owner,
+                                       ImageData<BufferedImage> image, JsonObject old) {
         var project = gui.getProject();
         var dialog = new CIDenoiseDialog(gui, image, project.getPath().getParent());
         dialog.forWorkflow(old.isEmpty() ? null : new Gson().fromJson(old, Settings.class).options());
-        return dialog.show().map(request -> new Gson().toJsonTree(Settings.from(request.options())).getAsJsonObject())
+        return dialog.show(owner).map(request -> new Gson().toJsonTree(Settings.from(request.options())).getAsJsonObject())
                 .orElse(null);
     }
 

@@ -27,7 +27,7 @@ final class CiBatch {
     }
 
     static MenuItem action(QuPathGUI gui, String title, Configurator configure, Processor process) {
-        var item = new MenuItem("Run on Project Images…", new Label("▤"));
+        var item = CiUi.item("Run on Project Images…");
         item.disableProperty().bind(gui.projectProperty().isNull());
         var running = new AtomicBoolean();
         item.setOnAction(event -> {

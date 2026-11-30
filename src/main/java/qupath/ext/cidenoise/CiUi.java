@@ -13,6 +13,18 @@ import java.util.Locale;
 import java.util.Optional;
 
 final class CiUi {
+    static MenuItem item(String label) { return item(label, iconFor(label)); }
+
+    static MenuItem item(String label, Node graphic) {
+        return new MenuItem(label, graphic == null ? iconFor(label) : graphic);
+    }
+
+    static Menu menuGroup(String label) {
+        var menu = new Menu(label);
+        menu.setGraphic(iconFor(label));
+        return menu;
+    }
+
     static Button button(String label) {
         var button = new Button(label);
         decorate(button);

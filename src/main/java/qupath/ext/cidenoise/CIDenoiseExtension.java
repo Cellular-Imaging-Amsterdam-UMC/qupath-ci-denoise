@@ -47,7 +47,7 @@ public final class CIDenoiseExtension implements QuPathExtension {
         if (installed)
             return;
         installed = true;
-        var run = new MenuItem(RUN_LABEL);
+        var run = CiUi.item(RUN_LABEL);
         run.disableProperty().bind(busy.or(qupath.imageDataProperty().isNull()));
         run.setOnAction(event -> {
             var data = qupath.getImageData();
@@ -57,12 +57,12 @@ public final class CIDenoiseExtension implements QuPathExtension {
             var dialog = new CIDenoiseDialog(qupath, data, defaultDirectory(data.getServer(), project));
             dialog.show().ifPresent(request -> run(qupath, project, data, request));
         });
-        var validate = new MenuItem("Validate Noise2Noise model");
+        var validate = CiUi.item("Validate Noise2Noise model");
         validate.disableProperty().bind(busy);
         validate.setOnAction(event -> validate(qupath));
-        var script = new MenuItem("Open example Groovy script");
+        var script = CiUi.item("Open example Groovy script");
         script.setOnAction(event -> showScript(qupath));
-        var docs = new MenuItem("Open documentation");
+        var docs = CiUi.item("Open documentation");
         docs.setOnAction(event -> QuPathGUI.openInBrowser(DOCS));
         var menu = qupath.getMenu("Extensions>" + NAME, true);
         menu.setGraphic(CIDenoiseIcons.view(16));
