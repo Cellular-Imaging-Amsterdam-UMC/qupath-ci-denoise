@@ -114,3 +114,9 @@ models are ready to build. To regenerate them, install PyTorch, NumPy and ONNX, 
 checkpoint. Use `--checkpoint <path>` to use a local copy instead.
 
 See [third-party notices](THIRD_PARTY.md) for model attribution and licensing.
+
+## CI Workflow
+
+CI Workflow uses the extension's processing settings and runs the step on the
+complete set of images routed to it. Install the workflow extension alongside
+this build to use the step. [CI Workflow](https://github.com/Cellular-Imaging-Amsterdam-UMC/qupath-ci-workflow)

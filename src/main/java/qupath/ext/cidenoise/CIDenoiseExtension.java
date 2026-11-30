@@ -231,7 +231,7 @@ public final class CIDenoiseExtension implements QuPathExtension {
         return data;
     }
 
-    private static ProjectImageEntry<BufferedImage> addToProject(Project<BufferedImage> project, List<Path> outputs,
+    static ProjectImageEntry<BufferedImage> addToProject(Project<BufferedImage> project, List<Path> outputs,
                                                                 ImageData.ImageType sourceType) throws Exception {
         var newEntries = new java.util.ArrayList<ProjectImageEntry<BufferedImage>>();
         try {

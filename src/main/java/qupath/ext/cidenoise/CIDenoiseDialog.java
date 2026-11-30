@@ -154,6 +154,28 @@ final class CIDenoiseDialog {
         }
     }
 
+    void forWorkflow(CIDenoise.Options options) {
+        mode.setValue(RegionMode.FULL);
+        mode.setDisable(true);
+        output.setDisable(true);
+        if (options == null)
+            return;
+        format.setValue(options.format());
+        projection.setSelected(options.maxZ() && !projection.isDisabled());
+        model.setValue(options.model());
+        device.setValue(options.device());
+        tile.getValueFactory().setValue(options.tileSize());
+        overlap.getValueFactory().setValue(options.overlap());
+        strength.setValue(options.strength());
+        python.setText(options.pythonExecutable() == null ? "" : options.pythonExecutable().toString());
+        if (options.fluoResFM() != null) {
+            fluoFolder.setText(options.fluoResFM().directory().toString());
+            imageContext.setText(options.fluoResFM().imageContext());
+        }
+        for (int c = 0; c < channels.size(); c++)
+            channels.get(c).setSelected(options.channels().isEmpty() || options.channels().contains(c));
+    }
+
     java.util.Optional<Request> show() {
         var dialog = new Dialog<Request>();
         dialog.initOwner(qupath.getStage());
@@ -168,6 +190,7 @@ final class CIDenoiseDialog {
         tiles.setPrefColumns(3);
         tiles.getChildren().setAll(channels);
         var browse = new Button("Browse…");
+        browse.disableProperty().bind(output.disableProperty());
         browse.setOnAction(event -> chooseDirectory(output, "Choose output folder"));
         HBox.setHgrow(output, Priority.ALWAYS);
         var folder = new HBox(8, output, browse);
@@ -208,6 +231,8 @@ final class CIDenoiseDialog {
         });
 
         var run = (Button)pane.lookupButton(RUN);
+        if (output.isDisabled())
+            run.setText("Save step");
         run.getStyleClass().add("denoise-primary");
         run.setMinWidth(Region.USE_PREF_SIZE);
         ButtonBar.setButtonUniformSize(run, false);
