@@ -177,7 +177,7 @@ final class CIDenoiseDialog {
     }
 
     java.util.Optional<Request> show() {
-        var dialog = new Dialog<Request>();
+        var dialog = CiUi.<Request>dialog();
         dialog.initOwner(qupath.getStage());
         dialog.setTitle(CIDenoiseExtension.NAME);
         dialog.setResizable(true);
@@ -189,7 +189,7 @@ final class CIDenoiseDialog {
         var tiles = new TilePane(14, 8);
         tiles.setPrefColumns(3);
         tiles.getChildren().setAll(channels);
-        var browse = new Button("Browse…");
+        var browse = CiUi.button("Browse…");
         browse.disableProperty().bind(output.disableProperty());
         browse.setOnAction(event -> chooseDirectory(output, "Choose output folder"));
         HBox.setHgrow(output, Priority.ALWAYS);
@@ -294,7 +294,7 @@ final class CIDenoiseDialog {
         var controls = new HBox(8, new Label("Denoising strength"), strength, strengthLabel);
         controls.setAlignment(Pos.CENTER_LEFT);
 
-        var browse = new Button("Browse…");
+        var browse = CiUi.button("Browse…");
         browse.setOnAction(event -> chooseDirectory(fluoFolder, "Choose FluoResFM model folder"));
         HBox.setHgrow(fluoFolder, Priority.ALWAYS);
         var directory = new HBox(8, fluoFolder, browse);

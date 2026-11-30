@@ -66,7 +66,8 @@ public final class CIDenoiseExtension implements QuPathExtension {
         docs.setOnAction(event -> QuPathGUI.openInBrowser(DOCS));
         var menu = qupath.getMenu("Extensions>" + NAME, true);
         menu.setGraphic(CIDenoiseIcons.view(16));
-        menu.getItems().addAll(run, validate, new SeparatorMenuItem(), script, docs);
+        var batch = CiBatch.action(qupath, "CI Denoise", WorkflowDenoise::configure, WorkflowDenoise::run);
+        menu.getItems().addAll(run, batch, validate, new SeparatorMenuItem(), script, docs);
     }
 
     private void run(QuPathGUI qupath, Project<BufferedImage> project,
@@ -90,7 +91,7 @@ public final class CIDenoiseExtension implements QuPathExtension {
             }
         };
 
-        var progress = new Dialog<ButtonType>();
+        var progress = CiUi.<ButtonType>dialog();
         progress.setTitle(NAME);
         progress.initOwner(qupath.getStage());
         progress.initModality(javafx.stage.Modality.NONE);
