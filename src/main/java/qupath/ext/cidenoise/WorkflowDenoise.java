@@ -23,7 +23,7 @@ public final class WorkflowDenoise {
                     o.fluoResFM() == null ? "" : o.fluoResFM().imageContext());
         }
         CIDenoise.Options options() {
-            return new CIDenoise.Options(CIDenoise.Format.valueOf(format), maxZ, tileSize, overlap, channels,
+            return new CIDenoise.Options(CIDenoise.Format.OME_ZARR, maxZ, tileSize, overlap, channels,
                     CIDenoise.Device.valueOf(device), python == null || python.isBlank() ? null : Path.of(python),
                     CIDenoise.Model.valueOf(model), strength, weights == null || weights.isBlank() ? null :
                     new CIDenoise.FluoResFMSettings(Path.of(weights), context == null ? "" : context));
@@ -60,13 +60,13 @@ public final class WorkflowDenoise {
                         (done, total, message) -> progress.accept((index + (total == 0 ? 0.0 : (double)done/total)) /
                                 images.size(), entry.getImageName() + " · " + message));
                 var task = new FutureTask<>(() -> {
-                    if (gui.getProject() != project || cancelled.getAsBoolean())
+                    if (cancelled.getAsBoolean() || gui != null && gui.getProject() != project)
                         throw new java.util.concurrent.CancellationException();
                     var added = CIDenoiseExtension.addToProject(project, output, data.getImageType());
-                    gui.refreshProject();
+                    if (gui != null) gui.refreshProject();
                     return added;
                 });
-                javafx.application.Platform.runLater(task);
+                if (gui == null) task.run(); else javafx.application.Platform.runLater(task);
                 results.add(task.get());
             }
             progress.accept((double)(i + 1) / images.size(), entry.getImageName() + " · Saved");

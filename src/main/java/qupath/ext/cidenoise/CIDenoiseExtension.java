@@ -65,7 +65,12 @@ public final class CIDenoiseExtension implements QuPathExtension {
         var docs = CiUi.item("Open documentation");
         docs.setOnAction(event -> QuPathGUI.openInBrowser(DOCS));
         var menu = qupath.getMenu("Extensions>" + NAME, true);
-        menu.setGraphic(CIDenoiseIcons.view(16));
+        var menuIcon = new javafx.scene.image.ImageView(new javafx.scene.image.Image(
+                CIDenoiseExtension.class.getResourceAsStream("workflow-step.png")));
+        menuIcon.setFitWidth(16);
+        menuIcon.setFitHeight(16);
+        menuIcon.setPreserveRatio(true);
+        menu.setGraphic(menuIcon);
         var batch = CiBatch.action(qupath, "CI Denoise", WorkflowDenoise::configure, WorkflowDenoise::run);
         menu.getItems().addAll(run, batch, validate, new SeparatorMenuItem(), script, docs);
     }

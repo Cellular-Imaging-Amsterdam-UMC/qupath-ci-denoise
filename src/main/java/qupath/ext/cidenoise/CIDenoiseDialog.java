@@ -158,9 +158,11 @@ final class CIDenoiseDialog {
         mode.setValue(RegionMode.FULL);
         mode.setDisable(true);
         output.setDisable(true);
+        format.setValue(CIDenoise.Format.OME_ZARR);
+        format.setVisible(false);
+        format.setManaged(false);
         if (options == null)
             return;
-        format.setValue(options.format());
         projection.setSelected(options.maxZ() && !projection.isDisabled());
         model.setValue(options.model());
         device.setValue(options.device());
