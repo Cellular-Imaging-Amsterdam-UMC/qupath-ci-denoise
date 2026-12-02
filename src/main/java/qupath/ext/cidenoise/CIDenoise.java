@@ -180,6 +180,11 @@ public final class CIDenoise {
         Files.createDirectories(directory);
         var results = new java.util.ArrayList<Path>();
         boolean copying = options.strength() == 0;
+        if (!copying) {
+            var problem = modelProblem(options.model(), options.device(),
+                    options.fluoResFM() == null ? null : options.fluoResFM().directory());
+            if (problem != null) throw new IllegalArgumentException(problem);
+        }
         work.advance(0, copying ? "Preparing to copy original pixels…" : "Loading " + options.model() + "…");
         try (var model = copying ? null : openModel(source, options, cancelled)) {
             String processingDevice = copying ? "Original pixels" : model.deviceName();
@@ -271,11 +276,35 @@ public final class CIDenoise {
     }
 
     static void validateFluoResFMFolder(Path directory) {
+        if (directory == null) throw new IllegalArgumentException("Choose a local FluoResFM model folder.");
         for (String file : List.of("epoch_0_iter_700000.pt", "open_clip_pytorch_model.bin",
                 "tokenizer/config.json", "tokenizer/tokenizer_config.json", "tokenizer/vocab.txt")) {
-            if (!Files.isRegularFile(directory.resolve(file)) || !Files.isReadable(directory.resolve(file)))
-                throw new IllegalArgumentException("Missing FluoResFM file: " + directory.resolve(file));
+            var path = directory.resolve(file);
+            try {
+                if (Files.isRegularFile(path) && Files.isReadable(path) && Files.size(path) > 0) continue;
+            } catch (IOException ignored) {
+                // Report the unavailable member of the model package.
+            }
+            throw new IllegalArgumentException("Missing FluoResFM file: " + path);
         }
+    }
+
+    static String modelProblem(Model model, Device device, Path directory) {
+        if (model == Model.FLUORESFM) {
+            try {
+                validateFluoResFMFolder(directory);
+                return null;
+            } catch (IllegalArgumentException error) {
+                return error.getMessage();
+            }
+        }
+        boolean onnx = Noise2Noise.class.getResource("noise2noise-fmd.onnx") != null;
+        boolean torch = PythonTilePredictor.class.getResource("noise2noise-fmd.pt") != null;
+        return switch (device) {
+            case CPU -> onnx ? null : "Missing Noise2Noise-FMD ONNX model.";
+            case CUDA -> torch ? null : "Missing Noise2Noise-FMD PyTorch checkpoint.";
+            case AUTO -> onnx || torch ? null : "Missing Noise2Noise-FMD model files.";
+        };
     }
 
     static Path bundledFluoResFM() {

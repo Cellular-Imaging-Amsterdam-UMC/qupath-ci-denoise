@@ -82,6 +82,8 @@ final class CIDenoiseDialog {
         }
     }
 
+    private boolean workflowMode;
+
     record Request(List<CIDenoise.Region> regions, Path directory, CIDenoise.Options options) {}
 
     CIDenoiseDialog(QuPathGUI qupath, ImageData<BufferedImage> data, Path directory) {
@@ -155,15 +157,16 @@ final class CIDenoiseDialog {
     }
 
     void forWorkflow(CIDenoise.Options options) {
+        workflowMode = true;
         mode.setValue(RegionMode.FULL);
         mode.setDisable(true);
-        output.setDisable(true);
         format.setValue(CIDenoise.Format.OME_ZARR);
         format.setVisible(false);
         format.setManaged(false);
+        projection.setDisable(false);
         if (options == null)
             return;
-        projection.setSelected(options.maxZ() && !projection.isDisabled());
+        projection.setSelected(options.maxZ());
         model.setValue(options.model());
         device.setValue(options.device());
         tile.getValueFactory().setValue(options.tileSize());
@@ -190,14 +193,14 @@ final class CIDenoiseDialog {
         dialog.setResizable(true);
         var pane = dialog.getDialogPane();
         style(pane);
-        pane.getButtonTypes().addAll(RUN, ButtonType.CANCEL);
+        var action = workflowMode ? new ButtonType("Save step", ButtonBar.ButtonData.OK_DONE) : RUN;
+        pane.getButtonTypes().addAll(action, ButtonType.CANCEL);
         pane.setHeader(header("CI Denoise", sourceName));
 
         var tiles = new TilePane(14, 8);
         tiles.setPrefColumns(3);
         tiles.getChildren().setAll(channels);
         var browse = CiUi.button("Browse…");
-        browse.disableProperty().bind(output.disableProperty());
         browse.setOnAction(event -> chooseDirectory(output, "Choose output folder"));
         HBox.setHgrow(output, Priority.ALWAYS);
         var folder = new HBox(8, output, browse);
@@ -208,11 +211,15 @@ final class CIDenoiseDialog {
         var advanced = new TitledPane("Advanced settings", advanced());
         advanced.setAnimated(false);
         advanced.setExpanded(false);
+        var region = workflowMode ? new Label("Full input image") : new HBox(8, mode, annotationClass);
+        var destination = workflowMode
+                ? card("Output", new Label("New OME-Zarr project image"), formats)
+                : card("Output", formats, folder);
         var body = new VBox(9,
-                card("Image region", new HBox(8, mode, annotationClass)),
+                card("Image region", region),
                 card("Channels", tiles),
                 modelCard(),
-                card("Output", formats, folder),
+                destination,
                 advanced);
         body.getStyleClass().add("denoise-body");
         var scroll = new ScrollPane(body);
@@ -237,9 +244,16 @@ final class CIDenoiseDialog {
             refit.playFromStart();
         });
 
-        var run = (Button)pane.lookupButton(RUN);
-        if (output.isDisabled())
-            run.setText("Save step");
+        var run = (Button)pane.lookupButton(action);
+        var modelWarning = javafx.beans.binding.Bindings.createStringBinding(() -> {
+            var problem = modelProblem(model.getValue());
+            return problem == null ? "" : problem;
+        }, model.valueProperty(), device.valueProperty(), fluoFolder.textProperty());
+        run.disableProperty().bind(modelWarning.isNotEmpty());
+        var runTip = new Tooltip();
+        runTip.textProperty().bind(modelWarning);
+        run.tooltipProperty().bind(javafx.beans.binding.Bindings.when(modelWarning.isEmpty())
+                .then((Tooltip) null).otherwise(runTip));
         run.getStyleClass().add("denoise-primary");
         run.setMinWidth(Region.USE_PREF_SIZE);
         ButtonBar.setButtonUniformSize(run, false);
@@ -251,7 +265,7 @@ final class CIDenoiseDialog {
                 event.consume();
             }
         });
-        dialog.setResultConverter(button -> button == RUN ? (Request)pane.getUserData() : null);
+        dialog.setResultConverter(button -> button == action ? (Request)pane.getUserData() : null);
         var result = dialog.showAndWait();
         result.ifPresent(request -> {
             PREFS.format.set(request.options().format());
@@ -292,6 +306,16 @@ final class CIDenoiseDialog {
     private Node modelCard() {
         model.setId("ci-denoise-model");
         model.setAccessibleText("Restoration model");
+        model.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(CIDenoise.Model item, boolean empty) {
+                super.updateItem(item, empty);
+                var problem = empty || item == null ? null : modelProblem(item);
+                setText(empty || item == null ? null : item + (problem == null ? "" : " · missing model"));
+                setDisable(problem != null);
+                setTooltip(problem == null ? null : new Tooltip(problem));
+            }
+        });
         var strengthLabel = new Label();
         strengthLabel.setMinWidth(46);
         strengthLabel.setAlignment(Pos.CENTER_RIGHT);
@@ -308,7 +332,24 @@ final class CIDenoiseDialog {
         var extra = new VBox(7, directory, imageContext);
         extra.visibleProperty().bind(model.valueProperty().isEqualTo(CIDenoise.Model.FLUORESFM));
         extra.managedProperty().bind(extra.visibleProperty());
-        return card("Model", model, controls, extra);
+        var load = CiUi.button("Choose FluoResFM model folder…");
+        load.setOnAction(event -> chooseDirectory(fluoFolder, "Choose FluoResFM model folder"));
+        load.visibleProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
+                () -> model.getValue() != CIDenoise.Model.FLUORESFM && modelProblem(CIDenoise.Model.FLUORESFM) != null,
+                model.valueProperty(), fluoFolder.textProperty()));
+        load.managedProperty().bind(load.visibleProperty());
+        return card("Model", model, controls, extra, load);
+    }
+
+    private String modelProblem(CIDenoise.Model method) {
+        if (method == null) return "Choose a restoration method.";
+        if (method != CIDenoise.Model.FLUORESFM) return CIDenoise.modelProblem(method, device.getValue(), null);
+        try {
+            var folder = fluoFolder.getText().strip();
+            return CIDenoise.modelProblem(method, device.getValue(), folder.isEmpty() ? null : Path.of(folder));
+        } catch (java.nio.file.InvalidPathException error) {
+            return "Choose a valid local FluoResFM model folder.";
+        }
     }
 
     private Node advanced() {
