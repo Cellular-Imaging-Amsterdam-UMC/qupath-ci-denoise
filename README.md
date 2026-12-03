@@ -1,5 +1,7 @@
 # CI Denoise for QuPath
 
+[QuPath CI catalog and documentation](https://cellular-imaging-amsterdam-umc.github.io/qupath-ci-catalog/)
+
 Denoise fluorescence microscopy images in QuPath 0.7.0 with the fast
 **Noise2Noise-FMD** model from [CIDenoise](https://github.com/Cellular-Imaging-Amsterdam-UMC/cidenoise).
 The extension includes the model and runs offline. It supports the OpenCV CPU
