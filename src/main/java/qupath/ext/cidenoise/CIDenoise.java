@@ -180,6 +180,7 @@ public final class CIDenoise {
         Files.createDirectories(directory);
         var results = new java.util.ArrayList<Path>();
         boolean copying = options.strength() == 0;
+        var acquisition = options.format() == Format.OME_ZARR ? AcquisitionMetadata.read(source) : null;
         if (!copying) {
             var problem = modelProblem(options.model(), options.device(),
                     options.fluoResFM() == null ? null : options.fluoResFM().directory());
@@ -214,7 +215,7 @@ public final class CIDenoise {
                                 }
                             }
                         }
-                        output = publish(pixels, scratch, directory, basename, options.format(), cancelled, plan, work);
+                        output = publish(pixels, scratch, directory, basename, options.format(), cancelled, plan, work, acquisition);
                     }
                     results.add(output);
                     logger.info("Wrote {}", output);
@@ -443,7 +444,7 @@ public final class CIDenoise {
     }
 
     private static Path publish(DenoisedImageServer pixels, Path scratch, Path directory, String stem, Format format,
-                                BooleanSupplier cancelled, RegionPlan plan, RunProgress progress) throws Exception {
+                                BooleanSupplier cancelled, RegionPlan plan, RunProgress progress, AcquisitionMetadata acquisition) throws Exception {
         long initial = progress.completed();
         for (int number = 1; ; number++) {
             checkCancelled(cancelled);
@@ -455,6 +456,7 @@ public final class CIDenoise {
             var staged = scratch.resolve(filename);
             write(pixels, staged, format, cancelled, plan.scales(),
                     new ExportProgress(initial, plan.exportTiles(), filename, progress));
+            if (acquisition != null) acquisition.merge(staged);
             try {
                 return moveCompletedExport(staged, candidate, cancelled);
             } catch (IOException e) {

@@ -1,5 +1,7 @@
 # CI Denoise for QuPath
 
+OME-Zarr exports retain the QuPath output grid and channel layout. CI Denoise also merges available single-image OME acquisition metadata into `OME/METADATA.ome.xml`, including objective settings, wavelength and pinhole fields, and the sample refractive index. This works independently of CI Deconvolve. When no unique source image can be identified, the writer keeps the standard QuPath metadata and logs the issue. No calibration is inferred from intensity values.
+
 [QuPath CI catalog and documentation](https://cellular-imaging-amsterdam-umc.github.io/qupath-ci-catalog/)
 
 Denoise fluorescence microscopy images in QuPath 0.7.0 with the fast
