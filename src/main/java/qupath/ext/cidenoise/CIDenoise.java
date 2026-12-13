@@ -349,9 +349,13 @@ public final class CIDenoise {
     private record RegionPlan(double[] scales, long exportTiles, long work) {}
 
     private static RegionPlan plan(ImageServer<?> source, Region region, Options options) {
+        int side = Math.max(region.width(),region.height());
+        int tile = options.format()==Format.OME_ZARR ? zarrTile(side) : EXPORT_TILE;
         double[] scales = java.util.stream.IntStream.range(0, 16)
                 .mapToDouble(level -> Math.scalb(1.0, level))
-                .takeWhile(scale -> scale == 1 || Math.min(region.width(), region.height()) / (scale / 2) > EXPORT_TILE)
+                .takeWhile(scale -> scale == 1 || (options.format()==Format.OME_ZARR
+                        ? side>2048 && side/(scale/2)>1024 && Math.min(region.width(),region.height())>=scale
+                        : Math.min(region.width(), region.height()) / (scale / 2) > EXPORT_TILE))
                 .toArray();
         long selectedChannels = java.util.stream.IntStream.range(0, source.nChannels())
                 .filter(channel -> PlaneProcessor.denoisesChannel(options, channel)).count();
@@ -359,8 +363,8 @@ public final class CIDenoise {
                 + PlaneProcessor.modelTiles(region, options.tileSize(), options.overlap()) * selectedChannels)
                 * source.nTimepoints() * source.nZSlices();
         long exportTiles = Arrays.stream(scales)
-                .mapToLong(scale -> (long) Math.ceilDiv((int) (region.width() / scale), EXPORT_TILE)
-                        * Math.ceilDiv((int) (region.height() / scale), EXPORT_TILE))
+                .mapToLong(scale -> (long) Math.ceilDiv((int) (region.width() / scale), tile)
+                        * Math.ceilDiv((int) (region.height() / scale), tile))
                 .sum() * source.nTimepoints() * (options.maxZ() ? 1 : source.nZSlices());
         if (options.format() == Format.OME_TIFF)
             exportTiles *= source.nChannels();
@@ -422,13 +426,15 @@ public final class CIDenoise {
         }
     }
 
+    private static int zarrTile(int side) { return side<=2048 ? side : 1024; }
+
     private static void write(DenoisedImageServer pixels, Path target, Format format, BooleanSupplier cancelled,
                               double[] scales, ExportProgress progress) throws Exception {
         checkCancelled(cancelled);
         // QuPath's writers publish channel metadata, physical pixel sizes and T/Z dimensions.
         if (format == Format.OME_ZARR) {
             new PyramidalOMEZarrWriter.Builder(pixels)
-                    .tileSize(EXPORT_TILE).downsamples(scales).parallelize(2)
+                    .tileSize(zarrTile(Math.max(pixels.getWidth(),pixels.getHeight()))).downsamples(scales).parallelize(2)
                     .onProgress(fraction -> progress.tile())
                     .build(target.toString()).writeImage();
         } else {

@@ -35,7 +35,10 @@ final class AcquisitionMetadata {
             if (uris.size()!=1 || !"file".equalsIgnoreCase(uris.iterator().next().getScheme())) return null;
             var path = Path.of(uris.iterator().next());
             String xml = null;
-            if (Files.isDirectory(path)) {
+            if ("CI HCS".equals(server.getServerType())) {
+                var bridge = server.getClass().getClassLoader().loadClass("qupath.ext.cihcs.HcsServerBuilder");
+                xml = (String)bridge.getMethod("acquisitionXml",ImageServer.class).invoke(null,server);
+            } else if (Files.isDirectory(path)) {
                 if (Files.isRegularFile(path.resolve(XML))) xml = Files.readString(path.resolve(XML));
             } else {
                 String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
