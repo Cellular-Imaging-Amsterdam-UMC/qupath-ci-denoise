@@ -1,5 +1,7 @@
 # CI Denoise for QuPath
 
+For TIFF files with a vendor ImageDescription, the extension uses Bio-Formats to obtain an OME representation instead of treating arbitrary or truncated XML as an OME document. Ambiguous multi-series metadata is skipped.
+
 OME-Zarr exports retain the QuPath output grid and channel layout. CI Denoise also merges available single-image OME acquisition metadata into `OME/METADATA.ome.xml`, including objective settings, wavelength and pinhole fields, and the sample refractive index. This works independently of CI Deconvolve. When no unique source image can be identified, the writer keeps the standard QuPath metadata and logs the issue. No calibration is inferred from intensity values.
 
 [QuPath CI catalog and documentation](https://cellular-imaging-amsterdam-umc.github.io/qupath-ci-catalog/)

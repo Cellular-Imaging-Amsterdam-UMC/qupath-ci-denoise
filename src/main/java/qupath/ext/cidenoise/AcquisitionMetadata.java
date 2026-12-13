@@ -44,11 +44,14 @@ final class AcquisitionMetadata {
                     if (!side.equals(path) && Files.isRegularFile(side)) xml = Files.readString(side);
                     else try (var parser = new TiffParser(path.toString())) { xml = parser.getComment(); }
                 }
-                if ((xml == null || !xml.contains("<OME")) && !name.endsWith(".tif") && !name.endsWith(".tiff")) {
+                // A TIFF ImageDescription may contain truncated vendor XML. Only
+                // parse complete OME documents directly. Ask Bio-Formats otherwise.
+                if (xml == null || !xml.contains("<OME") || !xml.contains("</OME>")) {
                     var service = new loci.common.services.ServiceFactory().getInstance(loci.formats.services.OMEXMLService.class);
                     try (var reader = new loci.formats.ImageReader()) {
                         var store = service.createOMEXMLMetadata();
                         reader.setMetadataStore(store);
+                        reader.setGroupFiles(false);
                         reader.setId(path.toString());
                         xml = service.getOMEXML(store);
                     }
@@ -121,7 +124,10 @@ final class AcquisitionMetadata {
                             "ExcitationWavelength","ExcitationWavelengthUnit","EmissionWavelength","EmissionWavelengthUnit",
                             "PinholeSize","PinholeSizeUnit","NDFilter","PockelCellSetting");
                     for(String key:List.of("LightSourceSettings","DetectorSettings","FilterSetRef","LightPath"))
-                        for(var field:children(old,key)) channel.appendChild(target.importNode(field,true));
+                        for(var field:children(old,key)) {
+                            children(channel,key).forEach(channel::removeChild);
+                            channel.appendChild(target.importNode(field,true));
+                        }
                 }
             } else logger.warn("Different channel layouts. Skipping unmatched channel metadata.");
             var keys=Set.of("samplerefractiveindex","pinholeairyunits");
