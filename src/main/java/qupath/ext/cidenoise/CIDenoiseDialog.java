@@ -455,7 +455,7 @@ final class CIDenoiseDialog {
         subtitle.getStyleClass().add("denoise-context");
         var box = new VBox(4, label, subtitle);
         HBox.setHgrow(box, Priority.ALWAYS);
-        var header = new HBox(10, CIDenoiseIcons.view(32), box);
+        var header = new HBox(10, CIDenoiseIcons.view(32), box, CiGuide.help());
         header.setAlignment(Pos.CENTER_LEFT);
         header.getStyleClass().add("denoise-header");
         return header;

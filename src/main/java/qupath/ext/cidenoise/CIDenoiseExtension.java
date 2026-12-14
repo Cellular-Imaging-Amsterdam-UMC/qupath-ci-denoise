@@ -73,6 +73,7 @@ public final class CIDenoiseExtension implements QuPathExtension {
         menu.setGraphic(menuIcon);
         var batch = CiBatch.action(qupath, "CI Denoise", WorkflowDenoise::configure, WorkflowDenoise::run);
         menu.getItems().addAll(run, batch, validate, new SeparatorMenuItem(), script, docs);
+        CiGuide.install(qupath, menu);
     }
 
     private void run(QuPathGUI qupath, Project<BufferedImage> project,
